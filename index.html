@@ -30,7 +30,7 @@ h1{font-size:clamp(24px,4vw,34px)}
 .bar{height:8px;border-radius:4px;background:var(--soft);margin:6px 0 8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--gold);border-radius:4px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:14px}
-dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .none{font-size:14px;color:var(--mute);margin:4px 0 0}
 .msg{padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
 footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
@@ -59,8 +59,8 @@ footer a{color:var(--goldt)}
 const tabs=document.getElementById('tabs'),grid=document.getElementById('grid'),ref=document.getElementById('ref');
 const DAYS=['En semaine','Le samedi','Le dimanche'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const h=m=>Math.floor(m/60%24)+' h '+String(m%60).padStart(2,'0');
-const dur=m=>m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');
+const h=m=>Math.floor(m/60%24)+'h'+String(m%60).padStart(2,'0');
+const dur=m=>m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ou '+a[a.length-1];
 const fdate=s=>new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6)).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
 function how(dn,d,hub){
@@ -86,8 +86,8 @@ function render(data){
       return `<article class="card"><h2>${esc(data.dests[dn])}</h2><p class="how">${how(dn,d,data.hub)}</p>`+
       d.days.map((x,i)=>x.n?`<div class="day"><h3>${DAYS[i]} <span>${x.n} aller${x.n>1?'s':''}</span></h3>
         <div class="bar" aria-hidden="true"><i style="width:${Math.round(x.n/max*100)}%"></i></div>
-        <dl><dt>Durée</dt><dd>${x.dmin===x.dmed?dur(x.dmin):'de '+dur(x.dmin)+' à env. '+dur(x.dmed)}</dd>
-        <dt>Départs de ${esc(o.label)}</dt><dd>${h(x.first)} → ${h(x.last)}</dd>
+        <dl><dt>Durée</dt><dd>${x.dmin===x.dmed?dur(x.dmin):dur(x.dmin)+' – '+dur(x.dmed)}</dd>
+        <dt>Départs</dt><dd>${h(x.first)} → ${h(x.last)}</dd>
         <dt>Dernier retour</dt><dd>${x.lastRet!=null?h(x.lastRet):'aucun'}</dd></dl></div>`
       :`<div class="day"><h3>${DAYS[i]} <span>0 aller</span></h3><p class="none">Pas de liaison sans voiture ce jour-là.</p></div>`).join('')+`</article>`;
     }).join('');
@@ -97,7 +97,7 @@ function render(data){
   tabs.addEventListener('keydown',e=>{const i=keys.findIndex(k=>document.getElementById('t-'+k).getAttribute('aria-selected')==='true');let j=i;if(e.key==='ArrowRight')j=(i+1)%keys.length;else if(e.key==='ArrowLeft')j=(i-1+keys.length)%keys.length;else return;e.preventDefault();show(keys[j]);document.getElementById('t-'+keys[j]).focus()});
   let start=keys[0];try{const s=localStorage.getItem('cdj-origine');if(s&&keys.includes(s))start=s}catch(e){}
   show(start);
-  ref.textContent=`Horaires théoriques de la semaine du mardi ${fdate(data.week.sem)} (mardi, samedi et dimanche), recalculés chaque semaine à partir des données ouvertes. Mise à jour : ${new Date(data.generated).toLocaleDateString('fr-FR')}. Trajets avec correspondance de 5 minutes minimum et durée inférieure à 5 heures. Paris : gare de Lyon.`;
+  ref.textContent=`Horaires théoriques de la semaine du mardi ${fdate(data.week.sem)} (mardi, samedi et dimanche), recalculés chaque semaine à partir des données ouvertes. Mise à jour : ${new Date(data.generated).toLocaleDateString('fr-FR')}. Durée : trajet le plus court – durée habituelle. Départs : premier et dernier départ de la ville choisie. Trajets avec correspondance de 5 minutes minimum et durée inférieure à 5 heures. Paris : gare de Lyon.`;
 }
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(render).catch(()=>{
   grid.innerHTML='<p class="msg">Les horaires ne peuvent pas être affichés pour le moment. Consultez <a href="https://www.sncf-connect.com/" target="_blank" rel="noopener">SNCF Connect</a> ou <a href="https://www.viamobigo.fr/" target="_blank" rel="noopener">Mobigo</a>.</p>';
