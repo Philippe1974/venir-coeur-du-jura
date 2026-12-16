@@ -36,6 +36,11 @@ dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-n
 footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 footer p{margin:0 0 6px}
 footer a{color:var(--goldt)}
+.dtabs{display:none;gap:6px;margin:14px 0 0;flex-wrap:wrap}
+.dtabs button{font:500 15px Roboto,Arial,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.dtabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.dtabs button:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+@media (max-width:600px){.dtabs{display:flex}.grid .card{display:none}.grid .card.sel{display:block}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -47,6 +52,7 @@ footer a{color:var(--goldt)}
 </header>
 <p class="lbl" id="tabsLbl">Je pars de :</p>
 <div class="tabs" role="tablist" aria-labelledby="tabsLbl" id="tabs"></div>
+<div class="dtabs" id="dtabs" aria-label="Destination"></div>
 <div class="grid" id="grid" role="tabpanel" aria-live="polite"><p class="msg">Chargement des horaires…</p></div>
 <footer>
   <p id="ref"></p>
@@ -56,7 +62,7 @@ footer a{color:var(--goldt)}
 </div>
 <script>
 {
-const tabs=document.getElementById('tabs'),grid=document.getElementById('grid'),ref=document.getElementById('ref');
+const dtabs=document.getElementById('dtabs'),tabs=document.getElementById('tabs'),grid=document.getElementById('grid'),ref=document.getElementById('ref');
 const DAYS=['En semaine','Le samedi','Le dimanche'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const h=m=>Math.floor(m/60%24)+'h'+String(m%60).padStart(2,'0');
@@ -74,7 +80,11 @@ function how(dn,d,hub){
   if(d.direct>0)return `<b>Train direct</b> ou correspondance à ${list(via)}`;
   return `<b>Train</b>, correspondance selon l’horaire à ${list(via)}`;
 }
+let curDest=null;
 function render(data){
+  const DK=Object.keys(data.dests); curDest=DK[0];
+  dtabs.innerHTML=DK.map(k=>`<button type="button" data-d="${k}" aria-pressed="${k===curDest}">${esc(data.dests[k])}</button>`).join('');
+  dtabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curDest=b.dataset.d;dtabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));grid.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.dest===curDest));});
   const O=data.origins,keys=O.map(o=>o.key);
   let max=1;O.forEach(o=>Object.values(o.dests).forEach(d=>d.days.forEach(x=>{if(x.n>max)max=x.n})));
   tabs.innerHTML=O.map(o=>`<button role="tab" id="t-${esc(o.key)}" aria-selected="false" aria-controls="grid">${esc(o.label)}</button>`).join('');
@@ -83,7 +93,7 @@ function render(data){
     grid.setAttribute('aria-labelledby','t-'+k);
     const o=O.find(x=>x.key===k);
     grid.innerHTML=Object.keys(data.dests).map(dn=>{const d=o.dests[dn];
-      return `<article class="card"><h2>${esc(data.dests[dn])}</h2><p class="how">${how(dn,d,data.hub)}</p>`+
+      return `<article class="card${dn===curDest?' sel':''}" data-dest="${dn}"><h2>${esc(data.dests[dn])}</h2><p class="how">${how(dn,d,data.hub)}</p>`+
       d.days.map((x,i)=>x.n?`<div class="day"><h3>${DAYS[i]} <span>${x.n} aller${x.n>1?'s':''}</span></h3>
         <div class="bar" aria-hidden="true"><i style="width:${Math.round(x.n/max*100)}%"></i></div>
         <dl><dt>Durée</dt><dd>${x.dmin===x.dmed?dur(x.dmin):dur(x.dmin)+' – '+dur(x.dmed)}</dd>
