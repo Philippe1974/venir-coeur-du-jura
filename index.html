@@ -46,7 +46,7 @@ footer a{color:var(--goldt)}
 </head>
 <body>
 <div class="wrap">
-<header>
+<header id="entete">
   <h1>Venir sans voiture dans le Cœur du Jura</h1>
   <p>Combien de trains et de cars pour rejoindre Arbois, Poligny et Salins-les-Bains, selon votre ville de départ et le jour de la semaine.</p>
 </header>
@@ -62,6 +62,7 @@ footer a{color:var(--goldt)}
 </div>
 <script>
 {
+if(new URLSearchParams(location.search).has('integre')){document.getElementById('entete').hidden=true;document.getElementById('tabsLbl').style.marginTop='0';}
 const dtabs=document.getElementById('dtabs'),tabs=document.getElementById('tabs'),grid=document.getElementById('grid'),ref=document.getElementById('ref');
 const DAYS=['En semaine','Le samedi','Le dimanche'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
